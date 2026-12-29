@@ -21,10 +21,12 @@ summary { padding: 8px 0; }
 .dot.hunter { background: var(--hunter); }
 .dot.hunted { background: var(--hunted); }
 .dot.me { width: 24px; height: 24px; box-shadow: 0 0 0 4px var(--ink); }
-.dot > span { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; white-space: pre; font-size: 14px; line-height: 1.2; font-weight: 700; text-shadow: 0 0 4px #fff, 0 0 4px #fff; }
+.dot > span { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; white-space: pre; font-size: 14px; line-height: 1.2; font-weight: 700; text-shadow: 0 0 4px #fff, 0 0 4px #fff; }
 .dot.me > span { top: calc(100% + 6px); } /* below the thick ring */
-.dot .station { display: inline-flex; align-items: center; gap: 2px; font-size: inherit; }
-.dot .station .mode { display: inline-grid; min-width: 16px; height: 16px; padding: 0 3px; margin-right: 1px; border-radius: 4px; font-size: 10px; text-shadow: none; }
+/* Station on its own, smaller line. Very long names end in an ellipsis. */
+.station { display: flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; }
+.station span { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.station .mode { min-width: 14px; height: 14px; padding: 0 2px; margin-right: 1px; border-radius: 4px; font-size: 9px; text-shadow: none; }
 .ghost { width: 22px; height: 22px; border-radius: 50%; border: 3px dashed var(--hunted); background: #1668d633; }
 .ghost span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 12px; color: var(--hunted); text-shadow: 0 0 4px #fff, 0 0 4px #fff; }
 
@@ -63,9 +65,10 @@ summary { padding: 8px 0; }
 .groupCard p i { width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; }
 .groupCard i.hunter { background: var(--hunter); }
 .groupCard i.hunted { background: var(--hunted); }
-.groupCard .station { display: flex; align-items: center; gap: 3px; font-size: inherit; }
-.groupCard > .station { margin-bottom: 2px; }
-.groupCard .mode { min-width: 16px; height: 16px; padding: 0 3px; border-radius: 4px; font-size: 10px; }
+.groupCard .station { margin: 0 0 2px 16px; } /* below its player's name */
+.groupCard.same .station { margin-left: 0; font-size: 14px; font-weight: 700; } /* shared by all: heading of the card */
+.groupCard.same .station span { max-width: 220px; }
+.groupCard.same .mode { min-width: 16px; height: 16px; font-size: 10px; }
 
 /* Chat bubbles above markers. Taps pass through to the map. */
 .bubble { z-index: 2; width: max-content; max-width: 220px; background: #fff; color: #000; border-radius: 10px; padding: 6px 9px; font-size: 14px; line-height: 1.3; box-shadow: 0 1px 6px #0006; overflow-wrap: anywhere; pointer-events: none; animation: bubbleOut 1s linear both; }

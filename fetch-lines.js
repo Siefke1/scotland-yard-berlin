@@ -1,5 +1,5 @@
-// Run once: node fetch-lines.js  (saves Berlin U- and S-Bahn routes and stations from OpenStreetMap)
-// Only one of them: node fetch-lines.js lines   or   node fetch-lines.js stations
+// Run once: node fetch-lines.js  (saves Berlin U- and S-Bahn routes, stations and main bus routes from OpenStreetMap)
+// Only one of them: node fetch-lines.js lines | stations | buses
 const fs = require('fs');
 const path = require('path');
 const BBOX = '(52.3,12.9,52.75,13.8)';
@@ -58,8 +58,64 @@ async function stations() {
   console.log(`Saved ${list.length} stations (${count('U')} with U-Bahn, ${count('S')} with S-Bahn).`);
 }
 
+// Leaves out points that are less than ~4 m off the line (Douglas-Peucker), so phones load less.
+function simplify(points) {
+  if (points.length < 3) return points;
+  const kx = 67800, ky = 111200; // metres per degree in Berlin
+  const [a, b] = [points[0], points[points.length - 1]];
+  const dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky, len = dx * dx + dy * dy;
+  let far = 0, at = 0;
+  points.forEach((p, i) => {
+    const x = (p[0] - a[0]) * kx, y = (p[1] - a[1]) * ky;
+    const t = len ? Math.max(0, Math.min(1, (x * dx + y * dy) / len)) : 0;
+    const d = Math.hypot(x - t * dx, y - t * dy);
+    if (d > far) { far = d; at = i; }
+  });
+  return far < 4 ? [a, b] : [...simplify(points.slice(0, at + 1)).slice(0, -1), ...simplify(points.slice(at))];
+}
+
+// Joins sections that touch end to end into longer lines, so line numbers have room.
+function join(sections) {
+  const ends = new Map(); // end point -> sections there
+  const key = p => p.join();
+  const left = new Set(sections);
+  for (const s of sections) for (const p of [s[0], s[s.length - 1]]) ends.set(key(p), [...(ends.get(key(p)) || []), s]);
+  const grow = line => {
+    for (;;) {
+      const end = key(line[line.length - 1]);
+      const next = ends.get(end).find(s => left.has(s));
+      if (!next) return line;
+      left.delete(next);
+      line.push(...(key(next[0]) === end ? next : [...next].reverse()).slice(1));
+    }
+  };
+  const lines = [];
+  for (const s of sections) if (left.delete(s)) lines.push(grow(grow([...s]).reverse()));
+  return lines;
+}
+
+// Only MetroBus (M29) and express buses (X9): all routes together would cover nearly every main road.
+async function buses() {
+  const found = await overpass(`[out:json][timeout:180];rel["type"="route"]["route"="bus"]["ref"~"^[MX][0-9]+$"]${BBOX};out body;way(r)["highway"];out geom;`);
+  const refs = new Map(); // way id -> bus numbers
+  for (const r of found.filter(e => e.type === 'relation')) {
+    for (const m of r.members) if (m.type === 'way') refs.set(m.ref, (refs.get(m.ref) || new Set()).add(r.tags.ref));
+  }
+  const groups = new Map(); // "M29 · M48" -> road sections those buses share
+  for (const w of found.filter(e => e.type === 'way' && refs.has(e.id) && e.geometry?.length > 1)) {
+    const ref = [...refs.get(w.id)].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).join(' · ');
+    groups.set(ref, [...(groups.get(ref) || []), w.geometry.map(p => [+p.lon.toFixed(5), +p.lat.toFixed(5)])]);
+  }
+  const features = [...groups].map(([ref, sections]) => ({
+    type: 'Feature', properties: { ref }, geometry: { type: 'MultiLineString', coordinates: join(sections).map(simplify) }
+  }));
+  const names = new Set([...groups.keys()].flatMap(k => k.split(' · ')));
+  if (names.size < 15) throw new Error('Bus data incomplete, nothing saved.');
+  fs.writeFileSync(out('buses.geojson'), JSON.stringify({ type: 'FeatureCollection', features }));
+  console.log(`Saved ${names.size} bus routes.`);
+}
+
 (async () => {
   const only = process.argv[2];
-  if (only !== 'stations') await lines();
-  if (only !== 'lines') await stations();
+  for (const [name, run] of Object.entries({ lines, stations, buses })) if (!only || only === name) await run();
 })().catch(e => { console.error(e.message); process.exit(1); });

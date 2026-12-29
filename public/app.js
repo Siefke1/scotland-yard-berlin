@@ -19,7 +19,7 @@ fetch(SERVER + '/config').then(r => r.json()).then(({ token }) => {
   map.touchPitch.disable();
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
-  map.on('load', () => { drawMarkers(); addLines(); mapReady = true; drawArea(); });
+  map.on('load', () => { drawMarkers(); addLines(); mapReady = true; drawArea(); drawBaseMap(); drawBuses(); });
   map.on('click', fakeClick);
   map.on('moveend', () => { drawMarkers(); drawBubbles(); }); // after zooming, groups may merge or split
   map.on('error', e => {
@@ -184,6 +184,8 @@ socket.on('state', s => {
   drawTimers();
   drawDecoy();
   drawLobby();
+  drawBaseMap();
+  drawBuses();
   if (s.status === 'waiting') { overShown = false; $('over').hidden = true; }
   $('menuBtn').hidden = false;
   $('resetBtn').hidden = host?.code !== s.code;
@@ -237,11 +239,11 @@ function groupNear(items) {
 const cards = new Map(); // group key -> map marker
 function drawLabels(shown) {
   const keep = new Set();
-  const label = ({ p, station }, withStation) => [ // name, state, station, then how rough or old the position is
-    (p.me ? 'Du' : p.name) + (p.exposed ? ' · LIVE' : '') + (p.frozen ? ' ❄' : ''),
-    ...(withStation && station ? stationParts(station) : []), age(p.pos)];
+  // First line: name, state, then how rough or old the position is. The station goes below it.
+  const who = ({ p }) => (p.me ? 'Du' : p.name) + (p.exposed ? ' · LIVE' : '') + (p.frozen ? ' ❄' : '') + age(p.pos);
+  const where = s => (s.station ? [stationEl(s.station)] : []);
   for (const g of groupNear(shown)) {
-    if (g.length === 1) { g[0].el.firstChild.replaceChildren(...label(g[0], true)); continue; }
+    if (g.length === 1) { g[0].el.firstChild.replaceChildren(who(g[0]), ...where(g[0])); continue; }
     g.sort((a, b) => b.p.me - a.p.me || a.i - b.i);
     const same = g[0].station && g.every(s => s.station === g[0].station);
     const key = g.map(s => s.i).join('/');
@@ -251,14 +253,16 @@ function drawLabels(shown) {
       cards.set(key, new mapboxgl.Marker({ element: node('div', 'groupCard'), anchor: 'top', offset: [0, 20] })
         .setLngLat([low.p.pos.lng, low.p.pos.lat]).addTo(map));
     }
-    const lines = g.map(s => {
+    const lines = g.flatMap(s => {
       s.el.firstChild.replaceChildren();
       const line = node('p', '');
-      line.append(node('i', s.p.role), ...label(s, !same));
-      return line;
+      line.append(node('i', s.p.role), who(s));
+      return [line, ...(same ? [] : where(s))];
     });
-    if (same) lines.unshift(stationParts(g[0].station)[1]);
-    cards.get(key).setLngLat([low.p.pos.lng, low.p.pos.lat]).getElement().replaceChildren(...lines);
+    if (same) lines.unshift(stationEl(g[0].station));
+    const card = cards.get(key).setLngLat([low.p.pos.lng, low.p.pos.lat]).getElement();
+    card.classList.toggle('same', Boolean(same));
+    card.replaceChildren(...lines);
   }
   for (const [key, m] of cards) if (!keep.has(key)) { m.remove(); cards.delete(key); }
 }
@@ -279,10 +283,10 @@ function stationAt(pos) {
   }
   return found;
 }
-function stationParts(station) {
-  const name = node('small', 'station', station.name);
-  name.prepend(...station.kinds.map(kind => node('em', 'mode ' + (kind === 'U' ? 'ubahn' : 'sbahn'), kind)));
-  return [' · ', name];
+function stationEl(station) {
+  const el = node('small', 'station');
+  el.append(...station.kinds.map(kind => node('em', 'mode ' + (kind === 'U' ? 'ubahn' : 'sbahn'), kind)), node('span', '', station.name));
+  return el;
 }
 
 function node(tag, cls, text) {
@@ -706,8 +710,24 @@ function addLines() {
     });
   }
 }
+// MetroBus and express routes from public/buses.geojson (optional), thin and below the train lines.
+// Loaded only in games where Bus is allowed, and only once the lines are switched on.
+function drawBuses() {
+  if (!mapReady || !state) return;
+  const on = showLines && state.transports.includes('Bus');
+  if (on && !map.getSource('buses')) {
+    map.addSource('buses', { type: 'geojson', data: 'buses.geojson', attribution: '© OpenStreetMap' });
+    map.addLayer({ id: 'buses', type: 'line', source: 'buses', layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#a5027d', 'line-width': 1.5, 'line-opacity': 0.75 } }, 'ubahn');
+    map.addLayer({ id: 'busNumbers', type: 'symbol', source: 'buses', minzoom: 13,
+      layout: { 'symbol-placement': 'line', 'symbol-spacing': 220, 'text-field': ['get', 'ref'], 'text-size': 12,
+        'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'], 'text-rotation-alignment': 'viewport' },
+      paint: { 'text-color': '#a5027d', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+  }
+  if (map.getSource('buses')) for (const id of ['buses', 'busNumbers']) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+}
 function labelLines() {
-  $('linesBtn').textContent = showLines ? 'U-/S-Bahn-Linien ausblenden' : 'U-/S-Bahn-Linien zeigen';
+  $('linesBtn').textContent = showLines ? 'Liniennetz ausblenden' : 'Liniennetz zeigen';
 }
 labelLines();
 $('linesBtn').onclick = () => {
@@ -715,6 +735,7 @@ $('linesBtn').onclick = () => {
   showLines = !showLines;
   save('lines', showLines);
   for (const [id] of LINES) map.setLayoutProperty(id, 'visibility', showLines ? 'visible' : 'none');
+  drawBuses();
   labelLines();
   $('menu').hidden = true;
 };
@@ -850,6 +871,26 @@ function drawDecoy() {
   }
   ghost.setLngLat([d.lng, d.lat]);
   ghost.getElement().firstChild.textContent = d.waiting ? 'Köder (noch unsichtbar)' : 'Köder (Jagd sieht dich hier)';
+}
+
+// Games with only U- and S-Bahn get a calmer map: no road signs, contours or arrows, pale motorways,
+// and street and place names only when zoomed in, to find the way to a station entrance.
+const RAIL_HIDDEN = ['road-number-shield', 'road-exit-shield', 'contour-line', 'contour-label', 'level-crossing',
+  'golf-hole-line', 'golf-hole-label', ...['tunnel', 'road', 'bridge'].flatMap(r => [r + '-oneway-arrow-blue', r + '-oneway-arrow-white'])];
+const RAIL_CLOSE_UP = { 'road-label': 10, 'path-pedestrian-label': 12, 'road-intersection': 15, 'poi-label': 6 }; // usual minimum zoom
+const RAIL_CLOSE_ZOOM = 15.5;
+const MOTORWAY = /(motorway-trunk|major-link)(-2)?(-case)?$/;
+let railMap = false;
+function drawBaseMap() {
+  if (!mapReady || !state) return;
+  const rail = !state.transports.some(t => t === 'Bus' || t === 'Zu Fuß');
+  if (rail === railMap) return;
+  railMap = rail;
+  for (const { id } of map.getStyle().layers) {
+    if (RAIL_HIDDEN.includes(id)) map.setLayoutProperty(id, 'visibility', rail ? 'none' : 'visible');
+    if (id in RAIL_CLOSE_UP) map.setLayerZoomRange(id, rail ? RAIL_CLOSE_ZOOM : RAIL_CLOSE_UP[id], 24);
+    if (MOTORWAY.test(id)) map.setPaintProperty(id, 'line-opacity', rail ? 0.3 : 1);
+  }
 }
 
 // Border of the play area

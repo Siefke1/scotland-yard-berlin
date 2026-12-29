@@ -5,4 +5,5 @@ public/netzplan.jpg
 public/lines.geojson
 .DS_Store
 public/stations.json
+public/buses.geojson
 CLAUDE.md

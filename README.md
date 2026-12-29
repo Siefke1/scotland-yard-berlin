@@ -28,7 +28,7 @@ git clone <your-repo-url>
 cd <repo-folder>
 npm install
 cp .env.example .env      # then edit .env (needs Node 20.12+, otherwise set the variables in your shell)
-node fetch-lines.js       # optional: download U-/S-Bahn lines and stations once
+node fetch-lines.js       # optional: download U-/S-Bahn lines, stations and main bus routes once
 npm start                 # http://localhost:3000
 ```
 
