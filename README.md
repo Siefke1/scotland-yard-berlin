@@ -1,6 +1,6 @@
 # Scotland Yard Berlin
 
-A self-hosted, real-world game of hide and seek for phones. Team Jagd (hunters) chases Team Flucht (hunted) across the city. The interface is in German. I recommend meeting with some friends in a bar, have a beverage and discuss the rules and once the timer starts run, so your friends have to pay the bill!
+A self-hosted, real-world game of hide and seek for phones. Team Jagd (hunters) chases Team Flucht (hunted) across the city. The interface is in German. I recommend meeting with some friends in a bar, have a beverage, discuss the rules and once the timer starts run, so your friends have to pay the bill!
 
 ## Screenshots
 
@@ -8,7 +8,7 @@ Click a screenshot to open the gallery.
 
 | 1. See everyone on an interactive map | 2. Chat with friends and foes | 3. Use powerful bonuses | 4. Don't get caught! | 5. Game recap |
 |:---:|:---:|:---:|:---:|:---:|
-| <a href="docs/screenshots/README.md#1-lay-a-decoy"><img src="docs/screenshots/decoy.png" width="140" alt="Hunted player's map with two hunters nearby and a decoy placed at a false location"></a> | <a href="docs/screenshots/README.md#2-hunters-fall-for-it"><img src="docs/screenshots/hunters.png" width="140" alt="Hunter's map: a hunter reaches the decoy and writes &quot;Das war ein Köder!&quot; (that was a decoy) in the chat"></a> | <a href="docs/screenshots/README.md#3-use-the-sonar"><img src="docs/screenshots/sonar.png" width="140" alt="Hunter's screen announcing a 60-second sonar with 1000 m range that found one hunted player"></a> | <a href="docs/screenshots/README.md#4-too-close-live"><img src="docs/screenshots/live.png" width="140" alt="Hunted player's screen with a red border and LIVE warning while two hunters are at the same station"></a> | <a href="docs/screenshots/README.md#5-recap"><img src="docs/screenshots/recap.png" width="140" alt="Recap after the game with each player's route in its own color, direction arrows and the place of capture"></a> |
+| <a href="docs/screenshots/README.md#1-see-everyone-on-an-interactive-map"><img src="docs/screenshots/decoy.png" width="140" alt="Hunted player's map with two hunters nearby and a decoy placed at a false location"></a> | <a href="docs/screenshots/README.md#2-chat-with-friends-and-foes"><img src="docs/screenshots/hunters.png" width="140" alt="Hunter's map: a hunter reaches the decoy and writes &quot;Das war ein Köder!&quot; (that was a decoy) in the chat"></a> | <a href="docs/screenshots/README.md#3-use-powerful-bonuses"><img src="docs/screenshots/sonar.png" width="140" alt="Hunter's screen announcing a 60-second sonar with 1000 m range that found one hunted player"></a> | <a href="docs/screenshots/README.md#4-dont-get-caught"><img src="docs/screenshots/live.png" width="140" alt="Hunted player's screen with a red border and LIVE warning while two hunters are at the same station"></a> | <a href="docs/screenshots/README.md#5-game-recap"><img src="docs/screenshots/recap.png" width="140" alt="Recap after the game with each player's route in its own color, direction arrows and the place of capture"></a> |
 
 ## Features
 - Two modes: 
