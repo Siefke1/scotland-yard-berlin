@@ -1,0 +1,168 @@
+:root { --ink: #10231c; --paper: #eef3ea; --hunter: #e4461f; --hunted: #1668d6; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; font: 16px system-ui, sans-serif; color: var(--ink); }
+#map { position: fixed; inset: 0; }
+h1 { margin: 0 0 8px; font-size: 2rem; }
+input, select, button { width: 100%; font: inherit; padding: 12px; margin: 4px 0; border: 2px solid var(--ink); border-radius: 6px; }
+button { background: var(--ink); color: var(--paper); font-weight: 600; }
+summary { padding: 8px 0; }
+
+/* Start panel and game settings */
+#panel { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-height: 75%; overflow: auto; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 12px; }
+#join label { display: block; font-size: 14px; }
+#join input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
+#join label.check { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.bonusRow { display: flex; align-items: center; justify-content: space-between; }
+.bonusRow input[type="number"] { width: 80px; }
+
+/* Map markers */
+.dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--ink); }
+.dot.hunter { background: var(--hunter); }
+.dot.hunted { background: var(--hunted); }
+.dot.me { width: 24px; height: 24px; box-shadow: 0 0 0 4px var(--ink); }
+.dot > span { position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; white-space: pre; font-size: 14px; line-height: 1.2; font-weight: 700; text-shadow: 0 0 4px #fff, 0 0 4px #fff; }
+.dot.me > span { top: calc(100% + 6px); } /* below the thick ring */
+.dot .station { display: inline-flex; align-items: center; gap: 2px; font-size: inherit; }
+.dot .station .mode { display: inline-grid; min-width: 16px; height: 16px; padding: 0 3px; margin-right: 1px; border-radius: 4px; font-size: 10px; text-shadow: none; }
+.ghost { width: 22px; height: 22px; border-radius: 50%; border: 3px dashed var(--hunted); background: #1668d633; }
+.ghost span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 12px; color: var(--hunted); text-shadow: 0 0 4px #fff, 0 0 4px #fff; }
+
+/* Top: status card, bonus timers, badges and message preview. Touches pass through to the map. */
+#top { position: fixed; z-index: 1; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+#bar { background: var(--paper); border: 2px solid transparent; border-radius: 14px; padding: 8px; font-weight: 600; box-shadow: 0 2px 10px #0004; pointer-events: auto; }
+.head { display: flex; align-items: center; gap: 8px; }
+.pill { padding: 3px 10px; border-radius: 20px; color: #fff; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+.pill.hunter { background: var(--hunter); }
+.pill.hunted { background: var(--hunted); }
+.pill.alarm { background: #c4001a; }
+.status { margin-left: auto; font-size: 14px; }
+.tiles { display: flex; gap: 6px; }
+.tile { flex: 1; margin-top: 6px; padding: 4px; border-radius: 8px; background: #fff; text-align: center; }
+.tile small { display: block; font-size: 11px; font-weight: 500; opacity: .7; }
+.tile strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.error { margin-top: 6px; color: #c4001a; font-size: 14px; }
+.outside { margin-top: 6px; padding: 6px; border-radius: 8px; background: #c4001a; color: #fff; text-align: center; }
+
+/* Badges grow down the left, the message preview stays put on the right. */
+#under { display: flex; align-items: flex-start; gap: 8px; }
+#list { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 45%; max-height: 40vh; overflow: auto; pointer-events: auto; }
+#list div { display: flex; align-items: center; gap: 6px; flex-shrink: 0; max-width: 100%; white-space: nowrap; overflow: hidden; background: var(--paper); border-radius: 20px; padding: 4px 10px 4px 4px; font-size: 14px; box-shadow: 0 1px 4px #0005; }
+#list b { min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-items: center; border-radius: 12px; color: #fff; font-size: 12px; }
+.ubahn { background: #115d91; } .sbahn { background: #008d4f; } .bus { background: #a5027d; } .foot { background: #555; }
+.hiddenmode { background: #000; }
+#preview { align-self: flex-end; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: min(55%, 280px); }
+#preview div { background: #fff; color: #000; border-radius: 8px; padding: 4px 8px; font-size: 14px; box-shadow: 0 1px 4px #0005; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#preview div:nth-last-child(2) { opacity: .7; }
+#preview div:nth-last-child(3) { opacity: .45; }
+
+/* One label card for people standing close together. Taps pass through to the map. */
+.dot { z-index: 1; }
+.groupCard { width: max-content; background: var(--paper); border-radius: 10px; padding: 5px 9px; font-size: 14px; line-height: 1.35; font-weight: 700; box-shadow: 0 1px 6px #0006; pointer-events: none; }
+.groupCard p { display: flex; align-items: center; margin: 0; white-space: pre; }
+.groupCard p i { width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; }
+.groupCard i.hunter { background: var(--hunter); }
+.groupCard i.hunted { background: var(--hunted); }
+.groupCard .station { display: flex; align-items: center; gap: 3px; font-size: inherit; }
+.groupCard > .station { margin-bottom: 2px; }
+.groupCard .mode { min-width: 16px; height: 16px; padding: 0 3px; border-radius: 4px; font-size: 10px; }
+
+/* Chat bubbles above markers. Taps pass through to the map. */
+.bubble { z-index: 2; width: max-content; max-width: 220px; background: #fff; color: #000; border-radius: 10px; padding: 6px 9px; font-size: 14px; line-height: 1.3; box-shadow: 0 1px 6px #0006; overflow-wrap: anywhere; pointer-events: none; animation: bubbleOut 1s linear both; }
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
+.bubble p { margin: 0; }
+.bubble p + p { margin-top: 4px; }
+.bubble p.fading { animation: bubbleOut 1s linear both; }
+.bubble .tag { margin-right: 4px; padding: 0 5px; border-radius: 6px; background: #e39b00; color: #fff; font-size: 11px; }
+@keyframes bubbleOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* Bonus timers */
+#timers { display: flex; flex-wrap: wrap; gap: 6px; }
+.timer { display: flex; align-items: center; gap: 8px; background: var(--paper); border-radius: 22px; padding: 4px 12px 4px 5px; font-size: 12px; line-height: 1.2; box-shadow: 0 1px 4px #0005; }
+.timer i { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: conic-gradient(#e39b00 var(--left), #0002 0); -webkit-mask: radial-gradient(closest-side, #0000 60%, #000 63%); mask: radial-gradient(closest-side, #0000 60%, #000 63%); }
+.timer b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+.mode { min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-items: center; border-radius: 12px; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
+.timer.ending b { color: #c4001a; }
+.timer.ending i { background: conic-gradient(#c4001a var(--left), #0002 0); }
+
+/* Danger: red frame that pulses three times, then stays still to save battery. */
+body.danger #bar { border-color: #c4001a; background: #ffe3e3; }
+body.danger::after { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; border: 6px solid #c4001a; box-shadow: inset 0 0 28px #c4001a; animation: pulse .8s ease-in-out 3; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { body.danger::after { animation: none; } }
+
+/* Bottom dock: controls stack upwards from the corner and never overlap. */
+#dock { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(32px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+#dock button, #menu, #sheet, #lobby, #host, #review { pointer-events: auto; }
+#actions { display: flex; align-items: flex-end; }
+#menuBtn { width: auto; margin: 0 6px 0 0; }
+#bonusBtn { width: auto; margin: 0; }
+#chatBtn { width: auto; margin: 0 0 0 auto; }
+#transport { display: flex; gap: 4px; }
+#transport button, #chat .row button { background: var(--paper); color: var(--ink); }
+#transport button.active, #chat .row button.active, #chat #sendBtn { background: var(--ink); color: var(--paper); }
+#host { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 12px; }
+#host button { width: auto; flex-shrink: 0; }
+
+/* Waiting room */
+#lobby { background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 10px; }
+.teams { display: flex; gap: 12px; max-height: 30vh; overflow-y: auto; }
+.teams > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.teams b.hunter { color: var(--hunter); }
+.teams b.hunted { color: var(--hunted); }
+
+/* Review after the game: live markers and game controls step aside. */
+body.review .dot, body.review .groupCard, body.review .bubble, body.review .ghost, body.review #actions, body.review #transport { display: none; }
+#review { background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 10px; max-height: 45vh; overflow-y: auto; }
+#reviewPlayers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#reviewPlayers button { width: auto; margin: 0; padding: 6px 10px; background: #fff; color: var(--ink); font-size: 14px; }
+#reviewPlayers button { border-color: var(--route, var(--ink)); }
+#reviewPlayers button.active { background: var(--route, var(--ink)); color: var(--paper); }
+#reviewInfo { margin: 8px 0 0; font-size: 14px; }
+.endLabel { padding: 1px 7px; border: 2px solid; border-radius: 10px; background: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.event { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px #0007; font-size: 17px; cursor: pointer; }
+
+/* Bonus sheet */
+#sheet { background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 8px; max-height: 50vh; overflow-y: auto; }
+#sheet small { display: block; font-weight: 400; font-size: 13px; }
+#sheet button:disabled { opacity: .45; }
+#sheet .close { background: transparent; color: var(--ink); }
+
+/* Chat */
+#chat { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 2; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 12px; }
+#chat .row { display: flex; gap: 6px; }
+#sendBtn { width: auto; }
+#log { height: 30vh; overflow-y: auto; overflow-wrap: anywhere; }
+
+/* Full-screen network map. Only the image zooms, never the page, and the close button stays put. */
+#plan { position: fixed; inset: 0; z-index: 3; background: #fff; display: flex; align-items: center; overflow: hidden; touch-action: none; }
+#planImg { width: 100%; height: 100%; object-fit: contain; }
+#planClose { position: fixed; z-index: 10; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px; margin: 0; padding: 0; border-radius: 50%; font-size: 22px; box-shadow: 0 2px 8px #0006; }
+
+/* Dialogs, above the network map */
+#rules { position: fixed; inset: 12px; z-index: 4; overflow-y: auto; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 16px; }
+#notice { position: fixed; left: 24px; right: 24px; top: 35%; z-index: 5; background: var(--paper); border: 3px solid var(--hunter); border-radius: 12px; padding: 12px 16px; text-align: center; font-weight: 600; }
+#over { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; background: #000a; }
+#over div { background: var(--paper); border-radius: 12px; padding: 20px; width: 100%; max-width: 340px; text-align: center; }
+
+/* Bonus effects */
+.fx { position: fixed; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+.fx div { position: absolute; left: 50%; top: 50%; }
+.ring { width: 100px; height: 100px; margin: -50px; border-radius: 50%; border: 3px solid var(--hunter); opacity: 0; animation: ring 1.4s ease-out; }
+.ring.in { animation-direction: reverse; }
+@keyframes ring { from { transform: scale(.2); opacity: 1; } to { transform: scale(9); opacity: 0; } }
+.fx .sweep { left: 0; top: 0; width: 100%; height: 30%; background: linear-gradient(#0000, #f2b63d99, #f2b63d); transform: translateY(-100%); animation: sweep 1.5s ease-in-out forwards; }
+@keyframes sweep { to { transform: translateY(350vh); } }
+.reticle { width: 90px; height: 90px; margin: -45px; border-radius: 50%; border: 3px dashed #c4001a; animation: lock 1.8s ease-out forwards; }
+.reticle::before, .reticle::after { content: ""; position: absolute; left: 50%; top: -14px; bottom: -14px; width: 2px; margin-left: -1px; background: #c4001a; }
+.reticle::after { transform: rotate(90deg); }
+@keyframes lock { from { transform: scale(4) rotate(90deg); opacity: 0; } 60% { transform: scale(1) rotate(0); opacity: 1; } 80% { opacity: 1; } to { transform: scale(.8); opacity: 0; } }
+.fx .dive { inset: 0; left: 0; top: 0; background: #06274d; opacity: 0; animation: dive 1.8s ease-in-out; }
+@keyframes dive { 35%, 60% { opacity: .85; } }
+.card { width: 160px; height: 100px; margin: -50px -80px; display: grid; place-items: center; background: var(--ink); color: #fff; border-radius: 12px; font-size: 22px; font-weight: 700; animation: flip 1.8s ease-out forwards; }
+@keyframes flip { from { transform: perspective(600px) rotateY(180deg); opacity: 0; } 45%, 80% { transform: perspective(600px) rotateY(0); opacity: 1; } to { opacity: 0; } }
+.drop { width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--hunted); border: 3px solid #fff; animation: plop 1.6s ease-out forwards; }
+@keyframes plop { from { transform: translateY(-120px) scale(1.6); opacity: 0; } 35% { transform: translateY(0) scale(1.4, .6); opacity: 1; } 50% { transform: scale(1); } 80% { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fx { display: none; } }
+.faking .mapboxgl-canvas-container.mapboxgl-interactive { cursor: crosshair; } /* dev: fake location */
+.fakeHint { margin-top: 6px; font-size: 13px; }

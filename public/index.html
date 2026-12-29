@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scotland Yard Berlin</title>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.css" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="map"></div>
+  <div id="top">
+    <div id="bar" role="status">Tritt einem Spiel bei oder erstelle eins.</div>
+    <div id="timers" hidden></div>
+    <div id="under">
+      <div id="list" aria-label="Verkehrsmittel von Team Flucht" hidden></div>
+      <div id="preview" aria-live="polite"></div>
+    </div>
+  </div>
+  <main id="panel">
+    <section id="join">
+      <h1>Scotland Yard Berlin</h1>
+      <input id="code" placeholder="Spielcode" autocapitalize="characters" maxlength="6">
+      <input id="name" placeholder="Dein Name" maxlength="20">
+      <select id="role">
+        <option value="hunter">Team Jagd</option>
+        <option value="hunted">Team Flucht</option>
+      </select>
+      <button id="joinBtn">Beitreten</button>
+      <details id="admin">
+        <summary>Spielleitung</summary>
+        <input id="password" type="password" placeholder="Admin-Passwort">
+        <label>Zeitlimit in Minuten (0 = keins)<input id="minutes" type="number" inputmode="numeric" min="0" value="60"></label>
+        <select id="mode">
+          <option value="reveal">Modus: live sichtbar in der Nähe</option>
+          <option value="catch">Modus: automatisch gefangen</option>
+        </select>
+        <label>Abstand in Metern<input id="radius" type="number" inputmode="numeric" min="20" max="1000" value="100"></label>
+        <label>Update-Intervall in Minuten<input id="interval" type="number" inputmode="decimal" min="1" max="60" value="2"></label>
+        <details>
+          <summary>Verkehrsmittel und Boni</summary>
+          <label class="check"><input type="checkbox" data-transport="U-Bahn" checked> U-Bahn</label><label class="check"><input type="checkbox" data-transport="S-Bahn" checked> S-Bahn</label><label class="check"><input type="checkbox" data-transport="Bus"> Bus</label><label class="check"><input type="checkbox" data-transport="Zu Fuß"> Zu Fuß</label>
+          <p>Boni und Wartezeit in Minuten (0 = nur einmal)</p>
+          <b>Team Jagd</b>
+          <div class="bonusRow"><label class="check"><input type="checkbox" data-bonus="sonar" checked> Sonar</label><input type="number" min="0" max="180" data-cool="sonar" value="10" aria-label="Sonar: Wartezeit in Minuten"></div><div class="bonusRow"><label class="check"><input type="checkbox" data-bonus="scan" checked> Scan</label><input type="number" min="0" max="180" data-cool="scan" value="15" aria-label="Scan: Wartezeit in Minuten"></div><div class="bonusRow"><label class="check"><input type="checkbox" data-bonus="trail" checked> Fährte</label><input type="number" min="0" max="180" data-cool="trail" value="0" aria-label="Fährte: Wartezeit in Minuten"></div>
+          <b>Team Flucht</b>
+          <div class="bonusRow"><label class="check"><input type="checkbox" data-bonus="bluff" checked> Bluff</label><input type="number" min="0" max="180" data-cool="bluff" value="10" aria-label="Bluff: Wartezeit in Minuten"></div><div class="bonusRow"><label class="check"><input type="checkbox" data-bonus="dive" checked> Untertauchen</label><input type="number" min="0" max="180" data-cool="dive" value="0" aria-label="Untertauchen: Wartezeit in Minuten"></div><div class="bonusRow"><label class="check"><input type="checkbox" data-bonus="decoy" checked> Köder</label><input type="number" min="0" max="180" data-cool="decoy" value="0" aria-label="Köder: Wartezeit in Minuten"></div>
+          <label>Sonar: Vielfaches des Abstands<input id="sonarFactor" type="number" inputmode="decimal" min="1.5" max="10" step="0.5" value="10"></label>
+          <label class="check"><input type="checkbox" id="sonarTeam"> Sonar gilt um das ganze Team Jagd</label>
+          <label>Dauer Sonar (Sekunden)<input id="sonarSec" type="number" min="10" max="600" value="60"></label>
+          <label>Dauer Bluff (Minuten)<input id="bluffMin" type="number" min="1" max="60" value="2"></label>
+          <label>Dauer Fährte (Sekunden)<input id="trailSec" type="number" min="10" max="600" value="90"></label>
+        </details>
+        <label>Vorsprung in Minuten (0 = keiner)<input id="headMin" type="number" inputmode="numeric" min="0" max="60" value="1"></label>
+        <label class="check"><input type="checkbox" id="areaOn" checked> Spielfeld begrenzen</label>
+        <div id="areaSettings">
+          <select id="areaType" aria-label="Form des Spielfelds">
+            <option value="ring">Ringbahn</option>
+            <option value="circle">Kreis</option>
+          </select>
+          <div id="circleSettings" hidden>
+            <label>Mittelpunkt (Breite, Länge, z. B. aus Google Maps kopiert)<input id="areaCenter" value="52.5200, 13.4050"></label>
+            <label>Radius in km<input id="areaKm" type="number" inputmode="decimal" min="0.3" max="30" step="0.5" value="3"></label>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="stations" checked> U-/S-Bahnhof unter den Markern anzeigen</label>
+        <input id="custom" value="TEST" placeholder="Eigener Spielcode (optional)" autocapitalize="characters" maxlength="6">
+        <button id="createBtn">Spiel erstellen</button>
+      </details>
+    </section>
+  </main>
+  <div id="notice" role="alertdialog" hidden>
+    <p id="noticeText"></p>
+    <button id="noticeOk">OK</button>
+  </div>
+  <div id="rules" role="dialog" hidden>
+    <h2>Regeln</h2>
+    <div id="rulesText"></div>
+    <button id="rulesClose">Schließen</button>
+  </div>
+  <div id="over" role="dialog" aria-modal="true" hidden>
+    <div>
+      <h1 id="overText"></h1>
+      <button id="reviewBtn">Rückblick: Wege und Boni</button>
+      <button id="overClose">Zurück zur Karte</button>
+      <button id="leaveBtn">Neues Spiel</button>
+    </div>
+  </div>
+  <div id="chat" hidden>
+    <div class="row"><button id="teamTab">Team</button><button id="allTab">Alle</button></div>
+    <div id="log"></div>
+    <div class="row"><input id="msg" maxlength="200" enterkeyhint="send"><button id="sendBtn">Senden</button></div>
+    <button id="closeChat">Chat schließen</button>
+  </div>
+  <div id="plan" hidden>
+    <img id="planImg" alt="Netzplan U- und S-Bahn Berlin">
+    <button id="planClose" aria-label="Schließen">✕</button>
+  </div>
+  <div id="dock">
+    <div id="menu" hidden>
+      <button id="resetBtn" hidden>Spiel neu starten (Spielleitung)</button>
+      <button id="rulesBtn">Regeln</button>
+      <button id="planBtn">Netzplan</button>
+      <button id="linesBtn">U-/S-Bahn-Linien zeigen</button>
+      <button id="caughtBtn" hidden>Ich wurde gefangen</button>
+      <button id="reviewMenuBtn" hidden>Rückblick: Wege und Boni</button>
+      <button id="fakeBtn" hidden></button>
+      <button id="exitBtn">Spiel verlassen</button>
+    </div>
+    <div id="sheet" hidden></div>
+    <div id="review" hidden>
+      <b>Rückblick</b>
+      <div id="reviewPlayers"></div>
+      <p id="reviewInfo"></p>
+      <button id="reviewClose">Rückblick schließen</button>
+    </div>
+    <div id="actions">
+      <button id="menuBtn" aria-label="Menü" hidden>☰</button>
+      <button id="bonusBtn" hidden>Boni</button>
+      <button id="chatBtn" hidden>Chat</button>
+    </div>
+    <div id="transport" hidden>
+    <button>U-Bahn</button><button>S-Bahn</button><button>Bus</button><button>Zu Fuß</button>
+  </div>
+    <div id="lobby" hidden>
+      <div class="teams"><div id="jagd"></div><div id="flucht"></div></div>
+      <button id="lobbyRulesBtn">Regeln</button>
+      <button id="leaveLobbyBtn">Spiel verlassen</button>
+    </div>
+    <div id="host" hidden>
+    <span id="hostInfo"></span>
+    <button id="startBtn">Spiel starten</button>
+  </div>
+  </div>
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.8.4/dist/socket.io.min.js"></script>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@panzoom/panzoom@4.5.1/dist/panzoom.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

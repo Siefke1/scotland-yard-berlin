@@ -1,0 +1,8 @@
+node_modules/
+.env
+save.json*
+public/netzplan.jpg
+public/lines.geojson
+.DS_Store
+public/stations.json
+CLAUDE.md
